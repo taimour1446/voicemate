@@ -18,13 +18,22 @@
   .opt:first-child{border-top:0;padding-top:0}.opt small{display:block;color:var(--mute);font-size:13px}
   .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
   .msg{font-size:13px;color:var(--mute);min-height:20px}.msg.ok{color:var(--ok)}.msg.err{color:var(--warn)}
+  .blend{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.blend select{min-width:120px}
+  .mix{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--mute)}.mix input{width:80px}.mix[hidden]{display:none}
+  button.mini{padding:6px 10px}
   #status{color:var(--mute);font-size:13px;margin-top:6px}
 </style></head><body><main>
 <h1>voicemate</h1><p class="sub">Choose Aria's and Max's voices, then press <b>Save settings</b>. Everything on this page is saved together.</p>
 
 <div class="card"><h2>Settings</h2>
-  <div class="opt"><div><b>Aria</b><small>Female voice used by aria-say and "hey Aria".</small></div><select id="aria"></select></div>
-  <div class="opt"><div><b>Max</b><small>Male voice used by max-say and "hey Max".</small></div><select id="max"></select></div>
+  <div class="opt"><div><b>Aria</b><small>Female voice for aria-say and "hey Aria". Add a second voice to blend them for a warmer, less stock sound.</small></div>
+    <div class="blend"><select id="ariaA"></select><select id="ariaB"><option value="">no blend</option></select>
+      <span class="mix" id="ariaMix"><input id="ariaW" type="range" min="10" max="90" step="5" value="30"><span id="ariaWv">30%</span></span>
+      <button class="mini" id="ariaPlay" title="Hear this voice">▶</button></div></div>
+  <div class="opt"><div><b>Max</b><small>Male voice for max-say and "hey Max". Blending works the same way.</small></div>
+    <div class="blend"><select id="maxA"></select><select id="maxB"><option value="">no blend</option></select>
+      <span class="mix" id="maxMix"><input id="maxW" type="range" min="10" max="90" step="5" value="30"><span id="maxWv">30%</span></span>
+      <button class="mini" id="maxPlay" title="Hear this voice">▶</button></div></div>
   <div class="opt"><div><b>Speed</b><small><span id="sv">1.00</span>× normal speaking speed.</small></div><input id="speed" type="range" min="0.5" max="2" step="0.05" value="1"></div>
   <div class="opt"><div><b>Voice model</b><small>Full (325 MB) is the default and was 3× faster in testing. Compact (92 MB) is a smaller download but slower on most computers.</small></div>
     <select id="model" style="min-width:140px"><option value="full">Full</option><option value="int8">Compact</option></select></div>
@@ -52,19 +61,25 @@ const say=(id,t,cls="")=>{$(id).textContent=t;$(id).className="msg "+cls};
 async function api(p,b){const r=await fetch(p,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{cache:"no-store"});
   const j=await r.json().catch(()=>({error:"bad reply"}));if(!r.ok&&!j.error)j.error="HTTP "+r.status;return j}
 let saved={};
-const current=()=>({aria:$("aria").value,max:$("max").value,speed:+$("speed").value,model:$("model").value,autostart:$("autostart").checked,claude:$("claude").checked});
+function spec(id){const a=$(id+"A").value,b=$(id+"B").value,w=+$(id+"W").value;$(id+"Mix").hidden=!b;$(id+"Wv").textContent=w+"%";
+  return b&&b!==a?`${a}:${100-w}+${b}:${w}`:a}
+function setSpec(id,v){const p=String(v).split("+").map(x=>x.split(":"));$(id+"A").value=p[0][0];
+  if(p[1]){const tot=p.reduce((t,x)=>t+(+(x[1]??100)),0);$(id+"B").value=p[1][0];$(id+"W").value=Math.round(100*(+(p[1][1]??100))/tot)}else $(id+"B").value="";spec(id)}
+const current=()=>({aria:spec("aria"),max:spec("max"),speed:+$("speed").value,model:$("model").value,autostart:$("autostart").checked,claude:$("claude").checked});
 function dirty(){const c=current(),d=Object.keys(c).some(k=>c[k]!==saved[k]);$("save").disabled=!d;if(d)say("smsg","Unsaved changes")}
 function fill(sel,voices){sel.innerHTML="";const g={};voices.forEach(v=>(g[v.slice(0,2)]??=[]).push(v));
   for(const[k,l]of Object.entries(g)){const o=document.createElement("optgroup");o.label=NAMES[k]||k;l.forEach(v=>o.append(new Option(v.slice(3),v)));sel.append(o)}}
 async function load(){
   const[voices,cfg,st]=await Promise.all([api("/api/voices"),api("/api/config"),api("/api/status")]);
-  ["aria","max","voice"].forEach(id=>fill($(id),voices));
-  $("aria").value=cfg.aria;$("max").value=cfg.max;$("voice").value=cfg.aria;$("speed").value=cfg.speed;$("sv").textContent=(+cfg.speed).toFixed(2);
+  ["ariaA","ariaB","maxA","maxB","voice"].forEach(id=>{const keep=$(id).querySelector('option[value=""]');fill($(id),voices);if(keep)$(id).prepend(keep)});
+  setSpec("aria",cfg.aria);setSpec("max",cfg.max);$("voice").value=cfg.aria.split(/[:+]/)[0];$("speed").value=cfg.speed;$("sv").textContent=(+cfg.speed).toFixed(2);
   $("model").value=st.model;$("autostart").checked=st.autostart;$("claude").checked=st.claude;
   saved=current();$("save").disabled=true;showStatus(st)}
 function showStatus(st){$("status").textContent=(st.busy?st.busy+" · ":"")+`Model ${st.model==="int8"?"Compact":"Full"} · loaded in ${st.load_seconds}s`+(st.last_latency!=null?` · last reply started after ${st.last_latency}s`:"")+` · settings file ${st.home}/config.json`;
   if(st.busy&&!st.busy.includes("failed"))setTimeout(async()=>showStatus(await api("/api/status")),2000)}
-document.querySelectorAll("#aria,#max,#model,#autostart,#claude").forEach(e=>e.onchange=dirty);
+document.querySelectorAll("#ariaA,#ariaB,#maxA,#maxB,#model,#autostart,#claude").forEach(e=>e.onchange=dirty);
+["aria","max"].forEach(id=>{$(id+"W").oninput=dirty;
+  $(id+"Play").onclick=async()=>{const r=await api("/api/speak",{text:$("text").value,voice:spec(id),speed:+$("speed").value});say("smsg",r.error||"Playing "+r.voice,r.error?"err":"")}});
 $("speed").oninput=e=>{$("sv").textContent=(+e.target.value).toFixed(2);dirty()};
 $("save").onclick=async()=>{$("save").disabled=true;say("smsg","Saving…");
   const r=await api("/api/settings",current());
@@ -75,7 +90,7 @@ $("restart").onclick=async()=>{say("smsg","Restarting…");await api("/api/resta
   say("smsg","Server did not come back — run: voicemate restart","err")};
 $("play").onclick=async()=>{const r=await api("/api/speak",{text:$("text").value,voice:$("voice").value,speed:+$("speed").value});say("pmsg",r.error||"Playing "+r.voice,r.error?"err":"")};
 $("stop").onclick=async()=>{await api("/api/stop",{});say("pmsg","Stopped")};
-$("toAria").onclick=()=>{$("aria").value=$("voice").value;dirty();say("pmsg","Aria set to "+$("voice").value+" — press Save settings")};
-$("toMax").onclick=()=>{$("max").value=$("voice").value;dirty();say("pmsg","Max set to "+$("voice").value+" — press Save settings")};
+$("toAria").onclick=()=>{$("ariaA").value=$("voice").value;dirty();say("pmsg","Aria set to "+$("voice").value+" — press Save settings")};
+$("toMax").onclick=()=>{$("maxA").value=$("voice").value;dirty();say("pmsg","Max set to "+$("voice").value+" — press Save settings")};
 load();
 </script></main></body></html>

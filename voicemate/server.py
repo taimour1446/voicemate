@@ -77,6 +77,34 @@ class Voice:
                 self.busy = f"model switch failed: {e}"
         threading.Thread(target=run, daemon=True).start()
 
+    def is_valid(self, spec: str) -> bool:
+        try:
+            self.parse(spec)
+            return True
+        except (ValueError, KeyError):
+            return False
+
+    def parse(self, spec: str) -> list[tuple[str, float]]:
+        """'af_heart' or a blend 'af_heart:70+af_bella:30' -> [(name, weight 0..1), ...]."""
+        names = set(self.voices())
+        parts = []
+        for item in str(spec).split("+"):
+            name, _, w = item.strip().partition(":")
+            if name not in names:
+                raise KeyError(name)
+            parts.append((name, float(w) if w else 100.0))
+        total = sum(w for _, w in parts)
+        if not parts or total <= 0:
+            raise ValueError(spec)
+        return [(n, w / total) for n, w in parts]
+
+    def style(self, spec: str):
+        """A voice name, or a weighted mix of voice styles for a blend."""
+        parts = self.parse(spec)
+        if len(parts) == 1:
+            return parts[0][0]
+        return sum(w * self.kokoro.get_voice_style(n) for n, w in parts).astype(np.float32)
+
     def voices(self) -> list[str]:
         return sorted(self.kokoro.get_voices())
 
@@ -92,6 +120,7 @@ class Voice:
 
     def _run(self, text, voice, speed, gen):
         lang = LANGS.get(voice[:1], "en-us")
+        style = self.style(voice)
         ready: list = []
         done = threading.Event()
 
@@ -101,7 +130,10 @@ class Voice:
                     if gen != self.gen:
                         break
                     t = time.time()
-                    samples, rate = self.kokoro.create(piece, voice=voice, speed=speed, lang=lang)
+                    samples, rate = self.kokoro.create(piece, voice=style, speed=speed, lang=lang)
+                    # A person pauses between sentences, a little longer after a question.
+                    gap = 0.38 if piece.endswith("?") else 0.24 if piece[-1:] in ".!" else 0.12
+                    samples = np.concatenate([samples, np.zeros(int(rate * gap), dtype=samples.dtype)])
                     ready.append((samples, rate))
                     if len(ready) == 1:
                         self.first_synth = round(time.time() - t, 2)
@@ -136,7 +168,10 @@ def make_handler(voice: Voice, port: int):
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
-            self.wfile.write(data)
+            try:
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError):
+                pass                                # the browser/client gave up; nothing to do
 
         def _body(self) -> dict:
             n = int(self.headers.get("Content-Length") or 0)
@@ -174,7 +209,7 @@ def make_handler(voice: Voice, port: int):
             if self.path == "/api/speak":
                 text = str(body.get("text", "")).strip()
                 name = body.get("voice") or cfg.get(body.get("who", "aria"), cfg["aria"])
-                if name not in voice.voices():
+                if not voice.is_valid(name):
                     return self._send(400, {"error": f"unknown voice {name}"})
                 if text:
                     voice.speak(text, name, float(body.get("speed", cfg["speed"])))
@@ -188,7 +223,7 @@ def make_handler(voice: Voice, port: int):
                 return self._send(200, {"ok": True})
             if self.path == "/api/config":
                 for key in ("aria", "max"):
-                    if key in body and body[key] not in voice.voices():
+                    if key in body and not voice.is_valid(body[key]):
                         return self._send(400, {"error": f"unknown voice {body[key]}"})
                 if "speed" in body:
                     body["speed"] = min(2.0, max(0.5, float(body["speed"])))
@@ -200,7 +235,7 @@ def make_handler(voice: Voice, port: int):
                 from .cli import _shh_path
                 try:
                     for key in ("aria", "max"):
-                        if key in body and body[key] not in voice.voices():
+                        if key in body and not voice.is_valid(body[key]):
                             return self._send(400, {"error": f"unknown voice {body[key]}"})
                     updates = {k: body[k] for k in ("aria", "max") if k in body}
                     if "speed" in body:
