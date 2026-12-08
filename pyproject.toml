@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voicemate"
+version = "0.1.0"
+description = "Aria and Max: local text-to-speech voices (Kokoro) for your terminal and Claude Code"
+readme = "README.md"
+requires-python = ">=3.10,<3.14"
+license = "MIT"
+dependencies = ["kokoro-onnx>=0.4", "sounddevice>=0.4", "numpy"]
+
+[project.scripts]
+voicemate = "voicemate.cli:main"
+aria-say = "voicemate.cli:aria_say"
+max-say = "voicemate.cli:max_say"
+shh = "voicemate.cli:shh"
+
+[tool.setuptools]
+packages = ["voicemate"]
+
+[tool.setuptools.package-data]
+voicemate = ["ui.html", "skill.md", "claude_snippet.md"]
