@@ -15,7 +15,8 @@ Works on **macOS, Windows and Linux** with Python 3.10–3.13.
 
 1. Install Python 3.10–3.13 if you don't have it: <https://www.python.org/downloads/>
    (Windows: tick **"Add python.exe to PATH"**.)
-2. Get this folder (download the ZIP and unzip it, or `git clone`).
+2. Get this folder: `git clone https://github.com/taimour1446/voicemate.git && cd voicemate`
+   (or **Code → Download ZIP** on GitHub and unzip it).
 3. Run the installer from inside the folder:
 
 | System | Command |
