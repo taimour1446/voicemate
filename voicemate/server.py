@@ -124,7 +124,7 @@ class Voice:
 
 
 def make_handler(voice: Voice, port: int):
-    allowed_origins = {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
+    allowed_origins = {f"http://127.0.0.1:{port}", f"http://localhost:{port}", f"http://voicemate.localhost:{port}"}
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):

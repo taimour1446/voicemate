@@ -16,7 +16,7 @@ DEFAULTS = {
     "aria": "af_heart",      # female voice
     "max": "am_michael",     # male voice
     "speed": 1.0,
-    "port": 47821,
+    "port": 2468,             # easy to remember: http://localhost:2468
     "model": "full",         # full = 325 MB, measured 3x faster than int8 on an Intel Mac; int8 = 92 MB download
 }
 

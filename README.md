@@ -29,7 +29,7 @@ Linux also needs the sound library first: `sudo apt install libportaudio2` (Debi
 
 The installer downloads the voice model (about 350 MB), starts the server at login, hooks into
 Claude Code if it is installed, and says "Setup is complete" out loud. Then it prints the settings
-page address: **<http://127.0.0.1:47821/>**.
+page address: **<http://localhost:2468>**.
 
 Installer options (passed through to `voicemate setup`):
 `--no-autostart`, `--no-claude`, `--model int8` (92 MB download; slower on most computers).
@@ -69,7 +69,7 @@ from other websites.
 
 - **No sound / "server did not start"**: read `~/.voicemate/server.log`.
 - **Commands not found**: open a new terminal. On macOS/Linux make sure `~/.local/bin` is on your PATH.
-- **Port 47821 already used**: set `"port"` in `~/.voicemate/config.json`, then restart the server
+- **Port 2468 already used**: set `"port"` in `~/.voicemate/config.json`, then restart the server
   (log out and in, or `voicemate serve`).
 
 ## License

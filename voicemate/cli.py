@@ -147,11 +147,12 @@ def main(argv: list[str] | None = None) -> None:
                 print("claude:", line)
         _ensure_server()
         speak("Hi, I am Aria. Setup is complete.", who="aria")
-        print(f"\nDone. Test page: {_url('/')}  (or run: voicemate ui)")
+        print(f"\nDone. Settings page: http://localhost:{config.load()['port']}  (or run: voicemate ui)")
     elif a.cmd == "ui":
         _ensure_server()
-        webbrowser.open(_url("/"))
-        print(_url("/"))
+        page = f"http://localhost:{config.load()['port']}"
+        webbrowser.open(page)
+        print(page)
     elif a.cmd == "say":
         speak(_text(a.words), who=a.who, voice=a.voice)
     elif a.cmd == "stop":
