@@ -2,65 +2,77 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>voicemate</title>
 <style>
-  :root{color-scheme:light dark;--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#e3e1dc;--accent:#3b5bdb}
-  @media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1e1e21;--ink:#f2f2f2;--mute:#9a9aa0;--line:#2e2e33;--accent:#7c95ff}}
+  :root{color-scheme:light dark;--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#e3e1dc;--accent:#3b5bdb;--ok:#2b8a3e;--warn:#c92a2a}
+  @media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1e1e21;--ink:#f2f2f2;--mute:#9a9aa0;--line:#2e2e33;--accent:#7c95ff;--ok:#69db7c;--warn:#ff8787}}
   *{box-sizing:border-box}body{margin:0;font:15px/1.5 -apple-system,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
   main{max-width:720px;margin:40px auto;padding:0 20px}h1{font-size:22px;margin:0 0 4px}p.sub{color:var(--mute);margin:0 0 24px}
+  h2{font-size:16px;margin:0 0 14px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
   label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px}
-  textarea{width:100%;min-height:96px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;resize:vertical}
-  select,input[type=range]{font:inherit}select{padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;min-width:220px}
-  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:12px}
+  textarea{width:100%;min-height:90px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;resize:vertical}
+  select{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;min-width:200px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:12px}
   button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit;cursor:pointer}
-  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button:hover{filter:brightness(1.05)}
-  .who{display:grid;grid-template-columns:1fr 1fr;gap:12px}.who div{padding:12px;border:1px solid var(--line);border-radius:10px}
-  .set{display:grid;gap:12px}.set .opt{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:12px}
-  .set .opt:first-of-type{border-top:0;padding-top:0}.set small{display:block;color:var(--mute);font-size:13px}
-  h2{font-size:16px;margin:0 0 12px}#status{color:var(--mute);font-size:13px;margin-top:12px}
-  .who b{display:block}.who span{color:var(--mute);font-size:13px}#msg{color:var(--mute);font-size:13px;min-height:20px;margin-top:10px}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button:disabled{opacity:.5;cursor:default}
+  .opt{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+  .opt:first-child{border-top:0;padding-top:0}.opt small{display:block;color:var(--mute);font-size:13px}
+  .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+  .msg{font-size:13px;color:var(--mute);min-height:20px}.msg.ok{color:var(--ok)}.msg.err{color:var(--warn)}
+  #status{color:var(--mute);font-size:13px;margin-top:6px}
 </style></head><body><main>
-<h1>voicemate</h1><p class="sub">Try any Kokoro voice, then make it Aria's or Max's.</p>
-<div class="card who"><div><b>Aria</b><span id="aria">…</span></div><div><b>Max</b><span id="max">…</span></div></div>
-<div class="card">
+<h1>voicemate</h1><p class="sub">Choose Aria's and Max's voices, then press <b>Save settings</b>. Everything on this page is saved together.</p>
+
+<div class="card"><h2>Settings</h2>
+  <div class="opt"><div><b>Aria</b><small>Female voice used by aria-say and "hey Aria".</small></div><select id="aria"></select></div>
+  <div class="opt"><div><b>Max</b><small>Male voice used by max-say and "hey Max".</small></div><select id="max"></select></div>
+  <div class="opt"><div><b>Speed</b><small><span id="sv">1.00</span>× normal speaking speed.</small></div><input id="speed" type="range" min="0.5" max="2" step="0.05" value="1"></div>
+  <div class="opt"><div><b>Voice model</b><small>Full (325 MB) is the default and was 3× faster in testing. Compact (92 MB) is a smaller download but slower on most computers.</small></div>
+    <select id="model" style="min-width:140px"><option value="full">Full</option><option value="int8">Compact</option></select></div>
+  <div class="opt"><div><b>Start at login</b><small>Keeps the voice server ready so replies start in a couple of seconds.</small></div><input type="checkbox" id="autostart"></div>
+  <div class="opt"><div><b>Claude Code hookup</b><small>Say "hey Aria" or "hey Max" in Claude Code to hear a spoken summary.</small></div><input type="checkbox" id="claude"></div>
+  <div class="foot"><span class="msg" id="smsg"></span><button class="primary" id="save" disabled>Save settings</button></div>
+  <div id="status"></div>
+</div>
+
+<div class="card"><h2>Try a voice</h2>
   <label for="text">Text</label>
   <textarea id="text">Hi, this is how I sound when I read your summary out loud.</textarea>
   <div class="row">
     <div><label for="voice">Voice</label><select id="voice"></select></div>
-    <div><label for="speed">Speed <span id="sv">1.0</span>×</label><input id="speed" type="range" min="0.5" max="2" step="0.05" value="1"></div>
-  </div>
-  <div class="row">
     <button class="primary" id="play">▶ Play</button><button id="stop">■ Stop</button>
-    <button id="setAria">Use for Aria</button><button id="setMax">Use for Max</button><button id="setSpeed">Save speed</button>
+    <button id="toAria">Pick for Aria</button><button id="toMax">Pick for Max</button>
   </div>
-  <div id="msg"></div>
+  <div class="msg" id="pmsg" style="margin-top:10px"></div>
 </div>
-<div class="card"><h2>Settings</h2><div class="set">
-  <div class="opt"><div><b>Voice model</b><small>Full (325 MB) is the default and was 3× faster in testing. Compact (92 MB) is a smaller download but slower on most computers.</small></div>
-    <select id="model" style="min-width:160px"><option value="full">Full</option><option value="int8">Compact</option></select></div>
-  <div class="opt"><div><b>Start at login</b><small>Keeps the voice server ready so replies start in a couple of seconds.</small></div><input type="checkbox" id="autostart"></div>
-  <div class="opt"><div><b>Claude Code hookup</b><small>Say "hey Aria" or "hey Max" in Claude Code to hear a spoken summary.</small></div><input type="checkbox" id="claude"></div>
-  <div class="opt"><div></div><button class="primary" id="apply">Apply settings</button></div>
-</div><div id="status"></div></div>
+
 <script>
 const NAMES={af:"American female",am:"American male",bf:"British female",bm:"British male",ef:"Spanish female",em:"Spanish male",ff:"French female",hf:"Hindi female",hm:"Hindi male",if:"Italian female",im:"Italian male",jf:"Japanese female",jm:"Japanese male",pf:"Portuguese female",pm:"Portuguese male",zf:"Chinese female",zm:"Chinese male"};
-const $=id=>document.getElementById(id), msg=t=>$("msg").textContent=t;
-const api=(p,b)=>fetch(p,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{}).then(r=>r.json());
-async function refresh(){const c=await api("/api/config");$("aria").textContent=c.aria;$("max").textContent=c.max;$("speed").value=c.speed;$("sv").textContent=(+c.speed).toFixed(2);return c}
-(async()=>{const [v,c]=await Promise.all([api("/api/voices"),refresh()]);const groups={};
- v.forEach(x=>(groups[x.slice(0,2)]??=[]).push(x));
- for(const [k,list] of Object.entries(groups)){const g=document.createElement("optgroup");g.label=NAMES[k]||k;
-  list.forEach(x=>{const o=new Option(x.slice(3),x);g.append(o)});$("voice").append(g)}
- $("voice").value=c.aria})();
-async function status(){const st=await api("/api/status");$("model").value=st.model;$("autostart").checked=st.autostart;$("claude").checked=st.claude;
- $("status").textContent=(st.busy?st.busy+" · ":"")+`Model ${st.model==="int8"?"Compact":"Full"} · loaded in ${st.load_seconds}s`+(st.last_latency!=null?` · last reply started after ${st.last_latency}s`:"")+` · files in ${st.home}`;
- if(st.busy&&!st.busy.includes("failed"))setTimeout(status,2000)}
-status();
-$("apply").onclick=async()=>{const r=await api("/api/settings",{model:$("model").value,autostart:$("autostart").checked,claude:$("claude").checked});
- msg(r.error||"Settings applied");status()};
-$("speed").oninput=e=>$("sv").textContent=(+e.target.value).toFixed(2);
-$("play").onclick=async()=>{const r=await api("/api/speak",{text:$("text").value,voice:$("voice").value,speed:+$("speed").value});msg(r.error||"Playing "+r.voice);setTimeout(status,4000)};
-$("stop").onclick=()=>api("/api/stop",{}).then(()=>msg("Stopped"));
-$("setAria").onclick=async()=>{const r=await api("/api/config",{aria:$("voice").value});await refresh();msg(r.error||"Aria is now "+r.aria)};
-$("setMax").onclick=async()=>{const r=await api("/api/config",{max:$("voice").value});await refresh();msg(r.error||"Max is now "+r.max)};
-$("setSpeed").onclick=async()=>{const r=await api("/api/config",{speed:+$("speed").value});await refresh();msg("Speed saved: "+r.speed)};
+const $=id=>document.getElementById(id);
+const say=(id,t,cls="")=>{$(id).textContent=t;$(id).className="msg "+cls};
+async function api(p,b){const r=await fetch(p,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{cache:"no-store"});
+  const j=await r.json().catch(()=>({error:"bad reply"}));if(!r.ok&&!j.error)j.error="HTTP "+r.status;return j}
+let saved={};
+const current=()=>({aria:$("aria").value,max:$("max").value,speed:+$("speed").value,model:$("model").value,autostart:$("autostart").checked,claude:$("claude").checked});
+function dirty(){const c=current(),d=Object.keys(c).some(k=>c[k]!==saved[k]);$("save").disabled=!d;if(d)say("smsg","Unsaved changes")}
+function fill(sel,voices){sel.innerHTML="";const g={};voices.forEach(v=>(g[v.slice(0,2)]??=[]).push(v));
+  for(const[k,l]of Object.entries(g)){const o=document.createElement("optgroup");o.label=NAMES[k]||k;l.forEach(v=>o.append(new Option(v.slice(3),v)));sel.append(o)}}
+async function load(){
+  const[voices,cfg,st]=await Promise.all([api("/api/voices"),api("/api/config"),api("/api/status")]);
+  ["aria","max","voice"].forEach(id=>fill($(id),voices));
+  $("aria").value=cfg.aria;$("max").value=cfg.max;$("voice").value=cfg.aria;$("speed").value=cfg.speed;$("sv").textContent=(+cfg.speed).toFixed(2);
+  $("model").value=st.model;$("autostart").checked=st.autostart;$("claude").checked=st.claude;
+  saved=current();$("save").disabled=true;showStatus(st)}
+function showStatus(st){$("status").textContent=(st.busy?st.busy+" · ":"")+`Model ${st.model==="int8"?"Compact":"Full"} · loaded in ${st.load_seconds}s`+(st.last_latency!=null?` · last reply started after ${st.last_latency}s`:"")+` · settings file ${st.home}/config.json`;
+  if(st.busy&&!st.busy.includes("failed"))setTimeout(async()=>showStatus(await api("/api/status")),2000)}
+document.querySelectorAll("#aria,#max,#model,#autostart,#claude").forEach(e=>e.onchange=dirty);
+$("speed").oninput=e=>{$("sv").textContent=(+e.target.value).toFixed(2);dirty()};
+$("save").onclick=async()=>{$("save").disabled=true;say("smsg","Saving…");
+  const r=await api("/api/settings",current());
+  if(r.error){say("smsg","Not saved: "+r.error,"err");$("save").disabled=false;return}
+  await load();say("smsg","Saved ✓ — kept after restarts","ok")};
+$("play").onclick=async()=>{const r=await api("/api/speak",{text:$("text").value,voice:$("voice").value,speed:+$("speed").value});say("pmsg",r.error||"Playing "+r.voice,r.error?"err":"")};
+$("stop").onclick=async()=>{await api("/api/stop",{});say("pmsg","Stopped")};
+$("toAria").onclick=()=>{$("aria").value=$("voice").value;dirty();say("pmsg","Aria set to "+$("voice").value+" — press Save settings")};
+$("toMax").onclick=()=>{$("max").value=$("voice").value;dirty();say("pmsg","Max set to "+$("voice").value+" — press Save settings")};
+load();
 </script></main></body></html>

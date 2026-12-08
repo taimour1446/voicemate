@@ -195,6 +195,14 @@ def make_handler(voice: Voice, port: int):
                 from . import autostart, claude
                 from .cli import _shh_path
                 try:
+                    for key in ("aria", "max"):
+                        if key in body and body[key] not in voice.voices():
+                            return self._send(400, {"error": f"unknown voice {body[key]}"})
+                    updates = {k: body[k] for k in ("aria", "max") if k in body}
+                    if "speed" in body:
+                        updates["speed"] = min(2.0, max(0.5, float(body["speed"])))
+                    if updates:
+                        config.save(dict(config.load(), **updates))
                     if "model" in body and body["model"] != voice.model:
                         if body["model"] not in config.MODEL_FILES:
                             return self._send(400, {"error": "model must be int8 or full"})
