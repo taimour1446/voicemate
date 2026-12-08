@@ -45,6 +45,7 @@ Installer options (passed through to `voicemate setup`):
 | `voicemate voices` | List all voices |
 | `voicemate set aria af_bella` | Choose Aria's voice (`set max am_adam`, `set speed 1.1`) |
 | `voicemate status` | Is the server running? |
+| `voicemate restart` | Restart the server (also a button on the settings page) |
 | `voicemate uninstall` | Remove auto-start, Claude hookup and downloaded files |
 
 ### Settings page

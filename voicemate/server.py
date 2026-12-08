@@ -179,6 +179,10 @@ def make_handler(voice: Voice, port: int):
                 if text:
                     voice.speak(text, name, float(body.get("speed", cfg["speed"])))
                 return self._send(200, {"ok": True, "voice": name})
+            if self.path == "/api/restart":
+                self._send(200, {"ok": True})
+                threading.Thread(target=_restart, daemon=True).start()
+                return
             if self.path == "/api/stop":
                 voice.stop()
                 return self._send(200, {"ok": True})
@@ -219,7 +223,21 @@ def make_handler(voice: Voice, port: int):
     return Handler
 
 
+HTTPD = None
+
+
+def _restart() -> None:
+    """Replace this process with a fresh server (same PID on macOS/Linux, so auto-start keeps tracking it)."""
+    import os
+    import sys
+    time.sleep(0.3)                             # let the HTTP reply go out
+    sd.stop()
+    HTTPD.socket.close()
+    os.execv(sys.executable, [sys.executable, "-m", "voicemate", "serve"])
+
+
 def serve() -> None:
+    global HTTPD
     import errno
     import sys
     cfg = config.load()
@@ -234,4 +252,5 @@ def serve() -> None:
     print(f"voicemate: model loaded in {voice.load_seconds:.1f}s, "
           f"listening on http://127.0.0.1:{cfg['port']}", flush=True)
     httpd.RequestHandlerClass = make_handler(voice, cfg["port"])
+    HTTPD = httpd
     httpd.serve_forever()

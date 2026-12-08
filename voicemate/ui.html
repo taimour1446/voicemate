@@ -31,7 +31,7 @@
   <div class="opt"><div><b>Start at login</b><small>Keeps the voice server ready so replies start in a couple of seconds.</small></div><input type="checkbox" id="autostart"></div>
   <div class="opt"><div><b>Claude Code hookup</b><small>Say "hey Aria" or "hey Max" in Claude Code to hear a spoken summary.</small></div><input type="checkbox" id="claude"></div>
   <div class="foot"><span class="msg" id="smsg"></span><button class="primary" id="save" disabled>Save settings</button></div>
-  <div id="status"></div>
+  <div class="foot" style="border-top:0;margin-top:0;padding-top:4px"><div id="status"></div><button id="restart">↻ Restart server</button></div>
 </div>
 
 <div class="card"><h2>Try a voice</h2>
@@ -70,6 +70,9 @@ $("save").onclick=async()=>{$("save").disabled=true;say("smsg","Saving…");
   const r=await api("/api/settings",current());
   if(r.error){say("smsg","Not saved: "+r.error,"err");$("save").disabled=false;return}
   await load();say("smsg","Saved ✓ — kept after restarts","ok")};
+$("restart").onclick=async()=>{say("smsg","Restarting…");await api("/api/restart",{}).catch(()=>{});
+  for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,500));try{const h=await api("/api/health");if(h.ok){await load();say("smsg","Restarted ✓","ok");return}}catch(e){}}
+  say("smsg","Server did not come back — run: voicemate restart","err")};
 $("play").onclick=async()=>{const r=await api("/api/speak",{text:$("text").value,voice:$("voice").value,speed:+$("speed").value});say("pmsg",r.error||"Playing "+r.voice,r.error?"err":"")};
 $("stop").onclick=async()=>{await api("/api/stop",{});say("pmsg","Stopped")};
 $("toAria").onclick=()=>{$("aria").value=$("voice").value;dirty();say("pmsg","Aria set to "+$("voice").value+" — press Save settings")};

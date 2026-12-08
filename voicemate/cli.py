@@ -7,6 +7,7 @@
   voicemate voices       list voices
   voicemate set aria af_bella | set max am_adam | set speed 1.1
   voicemate status       is the server running?
+  voicemate restart      restart the server (only needed after changing the port by hand)
   voicemate serve        run the server in the foreground
   voicemate uninstall    remove auto-start, Claude hookup and downloaded model
 
@@ -126,6 +127,7 @@ def main(argv: list[str] | None = None) -> None:
     st.add_argument("key", choices=["aria", "max", "speed"])
     st.add_argument("value")
     sub.add_parser("status")
+    sub.add_parser("restart")
     sub.add_parser("uninstall")
     a = ap.parse_args(argv)
 
@@ -167,6 +169,15 @@ def main(argv: list[str] | None = None) -> None:
         _ensure_server()
         value = float(a.value) if a.key == "speed" else a.value
         print(_call("/api/config", {a.key: value}))
+    elif a.cmd == "restart":
+        if _running():
+            try:
+                _call("/api/restart", {})
+            except (urllib.error.URLError, OSError):
+                pass
+            time.sleep(1)
+        _ensure_server()
+        print(f"restarted: http://localhost:{config.load()['port']}")
     elif a.cmd == "status":
         print("running" if _running() else "not running", "|", config.load(), "|", config.HOME)
     elif a.cmd == "uninstall":
